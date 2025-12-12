@@ -8,6 +8,7 @@ import { PolicySimulation } from '@/components/dashboard/PolicySimulation';
 import { BusinessInsights } from '@/components/dashboard/BusinessInsights';
 import { LoanDataTable } from '@/components/dashboard/LoanDataTable';
 import { TimeSeriesChart } from '@/components/dashboard/TimeSeriesChart';
+import { SectionDivider, FancyDivider } from '@/components/ui/section-divider';
 import { getPortfolioStats } from '@/data/loanData';
 import { DollarSign, Users, Percent, AlertTriangle, TrendingUp, ShieldCheck } from 'lucide-react';
 
@@ -82,20 +83,28 @@ const Index = () => {
           />
         </div>
 
+        <SectionDivider variant="gradient" />
+
         {/* Time Series Chart */}
         <div className="mb-8">
           <TimeSeriesChart />
         </div>
+
+        <SectionDivider variant="glow" />
 
         {/* Risk Distribution */}
         <div className="mb-8">
           <RiskDistribution />
         </div>
 
+        <FancyDivider />
+
         {/* Segment Insights */}
         <div className="mb-8">
           <SegmentInsights />
         </div>
+
+        <SectionDivider label="Model Analytics" />
 
         {/* Two Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
@@ -103,10 +112,14 @@ const Index = () => {
           <PolicySimulation />
         </div>
 
+        <SectionDivider variant="dotted" />
+
         {/* Business Insights */}
         <div className="mb-8">
           <BusinessInsights />
         </div>
+
+        <SectionDivider label="Loan Records" />
 
         {/* Loan Data Table */}
         <div className="mb-8">
@@ -114,9 +127,13 @@ const Index = () => {
         </div>
 
         {/* Footer */}
-        <footer className="mt-12 pt-8 border-t border-border text-center text-sm text-muted-foreground">
-          <p>LendSight — Loan Default Prediction & Finance Analytics Platform</p>
-          <p className="mt-1">Built with XGBoost, SHAP, and Modern Data Science Techniques</p>
+        <footer className="mt-12 relative">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/30 to-transparent" />
+          <div className="absolute inset-x-0 top-0 h-8 bg-gradient-to-b from-primary/5 to-transparent" />
+          <div className="pt-8 text-center text-sm text-muted-foreground">
+            <p className="font-medium">LendSight — Loan Default Prediction & Finance Analytics Platform</p>
+            <p className="mt-1 text-xs">Built with XGBoost, SHAP, and Modern Data Science Techniques</p>
+          </div>
         </footer>
       </main>
     </div>
