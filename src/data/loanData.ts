@@ -27,7 +27,7 @@ const lastNames = ['Smith', 'Johnson', 'Williams', 'Brown', 'Jones', 'Garcia', '
 function generateRandomLoan(id: number): LoanRecord {
   const grade = grades[Math.floor(Math.random() * grades.length)];
   const gradeIndex = grades.indexOf(grade);
-  
+
   // Higher grade index = higher risk
   const baseDefaultProb = 0.02 + (gradeIndex * 0.06);
   const loanAmount = Math.floor(5000 + Math.random() * 35000);
@@ -35,23 +35,23 @@ function generateRandomLoan(id: number): LoanRecord {
   const dti = Math.round((10 + Math.random() * 30) * 100) / 100;
   const employmentLength = Math.floor(Math.random() * 15);
   const creditAge = Math.floor(2 + Math.random() * 20);
-  
+
   // Calculate default probability based on features
   const loanIncomeRatio = loanAmount / annualIncome;
   let defaultProbability = baseDefaultProb + (loanIncomeRatio * 0.3) + (dti / 100);
   defaultProbability = Math.min(Math.max(defaultProbability + (Math.random() - 0.5) * 0.15, 0.01), 0.85);
   defaultProbability = Math.round(defaultProbability * 100) / 100;
-  
-  const riskCategory: 'Low' | 'Medium' | 'High' = 
+
+  const riskCategory: 'Low' | 'Medium' | 'High' =
     defaultProbability <= 0.15 ? 'Low' :
-    defaultProbability <= 0.40 ? 'Medium' : 'High';
-  
+      defaultProbability <= 0.40 ? 'Medium' : 'High';
+
   const LGD = 0.6;
   const expectedLoss = Math.round(defaultProbability * loanAmount * LGD);
-  
+
   const firstName = firstNames[Math.floor(Math.random() * firstNames.length)];
   const lastName = lastNames[Math.floor(Math.random() * lastNames.length)];
-  
+
   return {
     id: `LN${String(id).padStart(6, '0')}`,
     borrowerName: `${firstName} ${lastName}`,
@@ -83,13 +83,13 @@ export const getPortfolioStats = () => {
   const avgRiskScore = loanData.reduce((sum, loan) => sum + loan.defaultProbability, 0) / totalLoans;
   const defaultCount = loanData.filter(loan => loan.isDefault).length;
   const defaultRate = defaultCount / totalLoans;
-  
+
   const riskDistribution = {
     low: loanData.filter(loan => loan.riskCategory === 'Low').length,
     medium: loanData.filter(loan => loan.riskCategory === 'Medium').length,
     high: loanData.filter(loan => loan.riskCategory === 'High').length,
   };
-  
+
   return {
     totalLoans,
     totalLoanAmount,
@@ -103,7 +103,7 @@ export const getPortfolioStats = () => {
 
 export const getDefaultRateByPurpose = () => {
   const purposeStats: Record<string, { total: number; defaults: number }> = {};
-  
+
   loanData.forEach(loan => {
     if (!purposeStats[loan.purpose]) {
       purposeStats[loan.purpose] = { total: 0, defaults: 0 };
@@ -111,7 +111,7 @@ export const getDefaultRateByPurpose = () => {
     purposeStats[loan.purpose].total++;
     if (loan.isDefault) purposeStats[loan.purpose].defaults++;
   });
-  
+
   return Object.entries(purposeStats).map(([purpose, stats]) => ({
     purpose: purpose.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
     defaultRate: Math.round((stats.defaults / stats.total) * 100 * 10) / 10,
@@ -121,7 +121,7 @@ export const getDefaultRateByPurpose = () => {
 
 export const getDefaultRateByGrade = () => {
   const gradeStats: Record<string, { total: number; defaults: number; avgProb: number }> = {};
-  
+
   loanData.forEach(loan => {
     if (!gradeStats[loan.grade]) {
       gradeStats[loan.grade] = { total: 0, defaults: 0, avgProb: 0 };
@@ -130,7 +130,7 @@ export const getDefaultRateByGrade = () => {
     gradeStats[loan.grade].avgProb += loan.defaultProbability;
     if (loan.isDefault) gradeStats[loan.grade].defaults++;
   });
-  
+
   return grades.map(grade => ({
     grade,
     defaultRate: gradeStats[grade] ? Math.round((gradeStats[grade].defaults / gradeStats[grade].total) * 100 * 10) / 10 : 0,
@@ -141,14 +141,14 @@ export const getDefaultRateByGrade = () => {
 
 export const getIncomeVsRisk = () => {
   const brackets = [
-    { min: 0, max: 40000, label: '<$40K' },
-    { min: 40000, max: 60000, label: '$40-60K' },
-    { min: 60000, max: 80000, label: '$60-80K' },
-    { min: 80000, max: 100000, label: '$80-100K' },
-    { min: 100000, max: 150000, label: '$100-150K' },
-    { min: 150000, max: Infinity, label: '>$150K' },
+    { min: 0, max: 40000, label: '<₹40K' },
+    { min: 40000, max: 60000, label: '₹40-60K' },
+    { min: 60000, max: 80000, label: '₹60-80K' },
+    { min: 80000, max: 100000, label: '₹80-100K' },
+    { min: 100000, max: 150000, label: '₹100-150K' },
+    { min: 150000, max: Infinity, label: '>₹150K' },
   ];
-  
+
   return brackets.map(bracket => {
     const loans = loanData.filter(loan => loan.annualIncome >= bracket.min && loan.annualIncome < bracket.max);
     const avgRisk = loans.length ? loans.reduce((sum, l) => sum + l.defaultProbability, 0) / loans.length : 0;
@@ -167,12 +167,12 @@ export const getRiskDistributionData = () => {
     max: (i + 1) * 0.05,
     count: 0,
   }));
-  
+
   loanData.forEach(loan => {
     const bucketIndex = Math.min(Math.floor(loan.defaultProbability / 0.05), 19);
     buckets[bucketIndex].count++;
   });
-  
+
   return buckets;
 };
 

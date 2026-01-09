@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
-import { loanData, LoanRecord } from '@/data/loanData';
-import { cn } from '@/lib/utils';
-import { ChevronLeft, ChevronRight, Search, Filter } from 'lucide-react';
+import { LoanRecord, apiService } from '@/services/api';
+import { useQuery } from '@tanstack/react-query';
+import { formatCurrency, cn } from '@/lib/utils';
+import { ChevronLeft, ChevronRight, Search, Filter, Loader2 } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import {
@@ -20,25 +21,19 @@ export function LoanDataTable() {
   const [riskFilter, setRiskFilter] = useState<string>('all');
   const [selectedLoan, setSelectedLoan] = useState<LoanRecord | null>(null);
 
-  const filteredData = useMemo(() => {
-    return loanData.filter(loan => {
-      const matchesSearch = 
-        loan.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        loan.borrowerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        loan.purpose.toLowerCase().includes(searchQuery.toLowerCase());
-      
-      const matchesRisk = riskFilter === 'all' || loan.riskCategory === riskFilter;
-      
-      return matchesSearch && matchesRisk;
-    });
-  }, [searchQuery, riskFilter]);
+  const { data, isLoading } = useQuery({
+    queryKey: ['loans', currentPage, riskFilter, searchQuery],
+    queryFn: () => apiService.getLoans(currentPage, ITEMS_PER_PAGE, {
+      riskCategory: riskFilter === 'all' ? undefined : riskFilter,
+      search: searchQuery || undefined,
+    }),
+    placeholderData: (prev) => prev,
+  });
 
-  const totalPages = Math.ceil(filteredData.length / ITEMS_PER_PAGE);
-  const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
-  const paginatedData = filteredData.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const loans = data?.loans || [];
+  const totalItems = data?.total || 0;
+  const totalPages = data?.pages || 0;
 
-  const formatCurrency = (value: number) => 
-    new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
 
   const riskBadgeStyles = {
     Low: 'bg-risk-low/10 text-risk-low border-risk-low/20',
@@ -52,7 +47,7 @@ export function LoanDataTable() {
         <div>
           <h3 className="text-lg font-semibold">Loan Portfolio</h3>
           <p className="text-sm text-muted-foreground mt-1">
-            Showing {startIndex + 1}-{Math.min(startIndex + ITEMS_PER_PAGE, filteredData.length)} of {filteredData.length} loans
+            Showing {totalItems > 0 ? (currentPage - 1) * ITEMS_PER_PAGE + 1 : 0}-{Math.min(currentPage * ITEMS_PER_PAGE, totalItems)} of {totalItems} loans
           </p>
         </div>
       </div>
@@ -86,59 +81,67 @@ export function LoanDataTable() {
             <SelectItem value="High">High Risk</SelectItem>
           </SelectContent>
         </Select>
+        {isLoading && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
       </div>
 
       {/* Table */}
-      <div className="overflow-x-auto rounded-lg border border-border">
-        <table className="data-table">
-          <thead className="bg-muted/50">
-            <tr>
-              <th>Loan ID</th>
-              <th>Borrower</th>
-              <th>Amount</th>
-              <th>Income</th>
-              <th>Rate</th>
-              <th>Grade</th>
-              <th>Purpose</th>
-              <th>Risk</th>
-              <th>Default Prob</th>
-              <th>Exp. Loss</th>
-            </tr>
-          </thead>
-          <tbody>
-            {paginatedData.map((loan) => (
-              <tr 
-                key={loan.id}
-                className="cursor-pointer hover:bg-muted/50 transition-colors"
-                onClick={() => setSelectedLoan(loan)}
-              >
-                <td className="font-mono text-sm">{loan.id}</td>
-                <td className="font-medium">{loan.borrowerName}</td>
-                <td>{formatCurrency(loan.loanAmount)}</td>
-                <td>{formatCurrency(loan.annualIncome)}</td>
-                <td>{loan.interestRate}%</td>
-                <td>
-                  <span className="px-2 py-0.5 rounded bg-muted text-xs font-medium">
-                    {loan.grade}
-                  </span>
-                </td>
-                <td className="text-sm text-muted-foreground capitalize">
-                  {loan.purpose.replace(/_/g, ' ')}
-                </td>
-                <td>
-                  <span className={cn(
-                    'px-2 py-0.5 rounded text-xs font-medium border',
-                    riskBadgeStyles[loan.riskCategory]
-                  )}>
-                    {loan.riskCategory}
-                  </span>
-                </td>
-                <td className="font-mono text-sm">{(loan.defaultProbability * 100).toFixed(1)}%</td>
-                <td className="font-mono text-sm text-risk-high">{formatCurrency(loan.expectedLoss)}</td>
+      <div className="overflow-hidden rounded-xl border border-border/50 bg-card/30 backdrop-blur-sm relative">
+        {isLoading && !loans.length && (
+          <div className="absolute inset-0 bg-background/50 backdrop-blur-[1px] z-10 flex items-center justify-center">
+            <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          </div>
+        )}
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-white/5">
+                <th className="px-6 py-4 text-left font-bold text-muted-foreground uppercase tracking-wider text-xs">Loan ID</th>
+                <th className="px-6 py-4 text-left font-bold text-muted-foreground uppercase tracking-wider text-xs">Borrower</th>
+                <th className="px-6 py-4 text-right font-bold text-muted-foreground uppercase tracking-wider text-xs">Amount</th>
+                <th className="px-6 py-4 text-right font-bold text-muted-foreground uppercase tracking-wider text-xs">Income</th>
+                <th className="px-6 py-4 text-right font-bold text-muted-foreground uppercase tracking-wider text-xs">Rate</th>
+                <th className="px-6 py-4 text-left font-bold text-muted-foreground uppercase tracking-wider text-xs">Grade</th>
+                <th className="px-6 py-4 text-left font-bold text-muted-foreground uppercase tracking-wider text-xs">Purpose</th>
+                <th className="px-6 py-4 text-left font-bold text-muted-foreground uppercase tracking-wider text-xs">Risk</th>
+                <th className="px-6 py-4 text-right font-bold text-muted-foreground uppercase tracking-wider text-xs">Default Prob</th>
+                <th className="px-6 py-4 text-right font-bold text-muted-foreground uppercase tracking-wider text-xs">Exp. Loss</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {loans.map((loan) => (
+                <tr
+                  key={loan.id}
+                  className="cursor-pointer hover:bg-muted/40 transition-colors"
+                  onClick={() => setSelectedLoan(loan)}
+                >
+                  <td className="px-6 py-4 font-mono text-xs text-muted-foreground">{loan.id}</td>
+                  <td className="px-6 py-4 font-medium text-foreground">{loan.borrowerName}</td>
+                  <td className="px-6 py-4 text-right font-medium">{formatCurrency(loan.loanAmount)}</td>
+                  <td className="px-6 py-4 text-right text-muted-foreground">{formatCurrency(loan.annualIncome)}</td>
+                  <td className="px-6 py-4 text-right">{loan.interestRate}%</td>
+                  <td className="px-6 py-4">
+                    <span className="px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs font-bold">
+                      {loan.grade}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-muted-foreground capitalize">
+                    {loan.purpose.replace(/_/g, ' ')}
+                  </td>
+                  <td className="px-6 py-4">
+                    <span className={cn(
+                      'px-2.5 py-1 rounded-full text-xs font-semibold border',
+                      riskBadgeStyles[loan.riskCategory as keyof typeof riskBadgeStyles]
+                    )}>
+                      {loan.riskCategory}
+                    </span>
+                  </td>
+                  <td className="px-6 py-4 text-right font-mono text-xs">{(loan.defaultProbability * 100).toFixed(1)}%</td>
+                  <td className="px-6 py-4 text-right font-mono text-xs text-risk-high">{formatCurrency(loan.expectedLoss)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Pagination */}
@@ -183,11 +186,11 @@ export function LoanDataTable() {
 
       {/* Selected Loan Detail Modal */}
       {selectedLoan && (
-        <div 
+        <div
           className="fixed inset-0 bg-foreground/20 backdrop-blur-sm z-50 flex items-center justify-center p-4"
           onClick={() => setSelectedLoan(null)}
         >
-          <div 
+          <div
             className="bg-card rounded-xl shadow-elevated max-w-lg w-full p-6 animate-scale-in"
             onClick={(e) => e.stopPropagation()}
           >
@@ -200,7 +203,7 @@ export function LoanDataTable() {
                 {selectedLoan.riskCategory} Risk
               </span>
             </div>
-            
+
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-muted-foreground">Loan ID</span>
@@ -255,8 +258,8 @@ export function LoanDataTable() {
                 </div>
               </div>
             </div>
-            
-            <Button 
+
+            <Button
               className="w-full mt-6"
               onClick={() => setSelectedLoan(null)}
             >

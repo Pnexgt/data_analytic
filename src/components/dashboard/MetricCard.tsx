@@ -26,17 +26,17 @@ export function MetricCard({
   animationDelay = 0,
 }: MetricCardProps) {
   const variantStyles = {
-    default: 'bg-card',
-    primary: 'bg-primary text-primary-foreground',
-    accent: 'bg-accent text-accent-foreground',
-    warning: 'bg-risk-medium/10 border-risk-medium/20',
-    danger: 'bg-risk-high/10 border-risk-high/20',
+    default: 'glass-card border-white/5',
+    primary: 'bg-primary text-primary-foreground glow-primary',
+    accent: 'bg-accent text-accent-foreground glow-accent',
+    warning: 'glass-card border-risk-medium/20',
+    danger: 'glass-card border-risk-high/20',
   };
 
   const iconBgStyles = {
-    default: 'bg-muted text-muted-foreground',
-    primary: 'bg-primary-foreground/20 text-primary-foreground',
-    accent: 'bg-accent-foreground/20 text-accent-foreground',
+    default: 'bg-primary/10 text-primary',
+    primary: 'bg-white/20 text-white',
+    accent: 'bg-white/20 text-white',
     warning: 'bg-risk-medium/20 text-risk-medium',
     danger: 'bg-risk-high/20 text-risk-high',
   };
@@ -44,49 +44,61 @@ export function MetricCard({
   return (
     <div
       className={cn(
-        'metric-card relative overflow-hidden opacity-0 animate-slide-up',
+        'relative group transition-all duration-500 hover:-translate-y-1',
         variantStyles[variant],
         className
       )}
-      style={{ animationDelay: `${animationDelay}ms`, animationFillMode: 'forwards' }}
+      style={{
+        animationDelay: `${animationDelay}ms`,
+        animation: 'slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        opacity: 0
+      }}
     >
-      <div className="flex items-start justify-between">
+      {/* Decorative inner glow */}
+      <div className="absolute -inset-px bg-gradient-to-br from-white/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-[inherit]" />
+
+      <div className="relative p-6 flex items-start justify-between">
         <div className="flex-1">
           <p className={cn(
-            'text-sm font-medium mb-1',
-            variant === 'default' ? 'text-muted-foreground' : 'opacity-80'
+            'text-[13px] font-semibold tracking-wider uppercase opacity-60 mb-2',
+            variant === 'default' ? 'text-foreground' : 'text-current'
           )}>
             {title}
           </p>
-          <p className="text-3xl font-bold tracking-tight">
-            {value}
-          </p>
+          <div className="flex items-baseline gap-2">
+            <h3 className="text-3xl font-bold tracking-tight">
+              {value}
+            </h3>
+          </div>
           {subtitle && (
             <p className={cn(
-              'text-sm mt-1',
-              variant === 'default' ? 'text-muted-foreground' : 'opacity-70'
+              'text-xs mt-1.5 font-medium opacity-50',
+              variant === 'default' ? 'text-muted-foreground' : 'text-current'
             )}>
               {subtitle}
             </p>
           )}
           {trend && (
             <div className={cn(
-              'flex items-center gap-1 mt-2 text-sm font-medium',
+              'flex items-center gap-1.5 mt-3 text-[13px] font-bold',
               trend.isPositive ? 'text-risk-low' : 'text-risk-high'
             )}>
-              <span>{trend.isPositive ? '↑' : '↓'}</span>
+              <span className="flex items-center justify-center w-4 h-4 rounded-full bg-current/10">
+                {trend.isPositive ? '↑' : '↓'}
+              </span>
               <span>{Math.abs(trend.value)}%</span>
-              <span className="text-muted-foreground font-normal">vs last month</span>
+              <span className="opacity-40 font-medium ml-1">vs last month</span>
             </div>
           )}
         </div>
         <div className={cn(
-          'p-3 rounded-xl',
+          'p-3 rounded-2xl transition-transform duration-500 group-hover:scale-110 group-hover:rotate-3',
           iconBgStyles[variant]
         )}>
-          <Icon className="w-6 h-6" />
+          <Icon className="w-5 h-5" />
         </div>
       </div>
     </div>
   );
 }
+

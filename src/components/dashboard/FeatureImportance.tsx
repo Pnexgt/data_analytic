@@ -1,9 +1,18 @@
-import { featureImportance } from '@/data/loanData';
 import { ArrowUp, ArrowDown, Minus } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useQuery } from '@tanstack/react-query';
+import { apiService } from '@/services/api';
 
 export function FeatureImportance() {
-  const maxImportance = Math.max(...featureImportance.map(f => f.importance));
+  const { data: featureImportance = [] } = useQuery({
+    queryKey: ['featureImportance'],
+    queryFn: () => apiService.getFeatureImportance(),
+  });
+
+  // Need to add this to apiService
+  const maxImportance = featureImportance.length > 0
+    ? Math.max(...featureImportance.map((f: any) => f.importance))
+    : 1;
 
   return (
     <div className="dashboard-section opacity-0 animate-slide-up" style={{ animationDelay: '500ms', animationFillMode: 'forwards' }}>
@@ -27,15 +36,15 @@ export function FeatureImportance() {
       <div className="space-y-4">
         {featureImportance.map((feature, index) => {
           const barWidth = (feature.importance / maxImportance) * 100;
-          const DirectionIcon = feature.direction === 'positive' ? ArrowUp : 
-                                feature.direction === 'negative' ? ArrowDown : Minus;
+          const DirectionIcon = feature.direction === 'positive' ? ArrowUp :
+            feature.direction === 'negative' ? ArrowDown : Minus;
           const directionColor = feature.direction === 'positive' ? 'text-risk-low' :
-                                 feature.direction === 'negative' ? 'text-risk-high' : 'text-muted-foreground';
+            feature.direction === 'negative' ? 'text-risk-high' : 'text-muted-foreground';
           const barColor = feature.direction === 'positive' ? 'bg-risk-low' :
-                           feature.direction === 'negative' ? 'bg-risk-high' : 'bg-muted-foreground';
+            feature.direction === 'negative' ? 'bg-risk-high' : 'bg-muted-foreground';
 
           return (
-            <div 
+            <div
               key={feature.feature}
               className="opacity-0 animate-fade-in"
               style={{ animationDelay: `${600 + index * 50}ms`, animationFillMode: 'forwards' }}
@@ -50,9 +59,9 @@ export function FeatureImportance() {
                 </span>
               </div>
               <div className="h-2 bg-muted rounded-full overflow-hidden">
-                <div 
+                <div
                   className={cn('h-full rounded-full transition-all duration-700', barColor)}
-                  style={{ 
+                  style={{
                     width: `${barWidth}%`,
                     transitionDelay: `${600 + index * 50}ms`
                   }}
