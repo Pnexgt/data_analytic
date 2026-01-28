@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { TrendingUp, Settings, LogOut } from 'lucide-react';
+import { Settings, LogOut } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationDropdown } from '@/components/dashboard/NotificationDropdown';
@@ -66,9 +66,7 @@ export function Header() {
     <header className="sticky top-0 z-50 glass border-b border-white/5 shadow-premium">
       <div className="container mx-auto px-6 h-20 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-4 group transition-transform duration-300 active:scale-95">
-          <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-primary to-accent flex items-center justify-center glow-primary transition-transform duration-500 group-hover:rotate-6">
-            <TrendingUp className="w-6 h-6 text-white" />
-          </div>
+          <img src="/transparent_logo.png" alt="LendSight Logo" className="w-12 h-12 object-contain transition-transform duration-500 group-hover:rotate-6" />
           <div className="flex flex-col">
             <h1 className="text-xl font-extrabold tracking-tight leading-none bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent">
               LendSight
